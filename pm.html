@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preventive Maintenance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }</script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .field { width: 100%; padding: 0.625rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 0.75rem; font-size: 0.875rem; outline: none; }
+    .field:focus { background: #fff; box-shadow: 0 0 0 2px #3b82f6; border-color: #3b82f6; }
+    .field[readonly] { background: #f1f5f9; color: #475569; }
+    .pek-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.5rem; border-radius: 0.5rem; font-size: 0.875rem; color: #334155; cursor: pointer; }
+    .pek-item:hover { background: #eff6ff; }
+    .pek-item:has(input:checked) { background: #dbeafe; color: #1e40af; font-weight: 600; }
+    .pek-item.is-hidden { display: none; }
+    .lbl { display: block; font-size: 0.75rem; font-weight: 600; color: #475569; margin-bottom: 0.25rem; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-emerald-600 text-white rounded-xl flex items-center justify-center shadow-md"><i class="fa-solid fa-calendar-check"></i></div>
+        <div>
+          <h1 class="text-base font-bold text-slate-800 leading-tight">Laporan Pekerjaan<span id="adminTag" class="hidden ml-1 px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold align-middle">ADMIN</span></h1>
+          <p class="text-xs text-slate-500">Halaman PM</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="liveInfo" class="text-xs text-slate-500 flex items-center"></span>
+        <a href="index.html" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold transition"><i class="fa-solid fa-arrow-left mr-1"></i>Laporan Pekerjaan</a>
+        <button onclick="refreshData()" title="Refresh data" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition"><i id="refreshIcon" class="fa-solid fa-arrows-rotate"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+    <section class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">Daftar Diluar Keluhan</h2>
+          <p id="listInfo" class="text-xs text-slate-500">Memuat data...</p>
+          <p id="listWarn" class="hidden text-xs text-amber-600 mt-1"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openPm()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition"><i class="fa-solid fa-plus"></i><span>Pekerjaan Lain</span></button>
+          <div class="flex items-center gap-2 text-sm">
+            <input type="date" id="tglDari" onchange="onRangeChange()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 outline-none focus:bg-white" title="Dari tanggal">
+            <span class="text-slate-400">s/d</span>
+            <input type="date" id="tglSampai" onchange="onRangeChange()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 outline-none focus:bg-white" title="Sampai tanggal">
+          </div>
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="cari" oninput="resetPaging()" placeholder="Cari nomor, uraian, lokasi, petugas..." class="pl-8 pr-3 py-2 w-64 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="ringkas" class="flex flex-wrap gap-2 text-xs"></div>
+        <select id="filterStatus" onchange="resetPaging()" class="bg-slate-50 border border-slate-300 rounded-xl text-sm px-3 py-2 outline-none focus:bg-white">
+          <option value="">Semua Keterangan</option>
+          <option value="belum">Belum Dikerjakan</option>
+          <option value="sedang">Sedang Dikerjakan</option>
+          <option value="selesai">Selesai</option>
+        </select>
+      </div>
+
+      <div class="overflow-auto max-h-[32rem] border border-slate-200 rounded-xl">
+        <table class="w-full text-left border-collapse min-w-[1050px]">
+          <thead class="sticky top-0 z-10">
+            <tr class="bg-emerald-100 text-xs font-semibold text-slate-700 uppercase">
+              <th class="py-2.5 px-3">Time Stamp</th>
+              <th class="py-2.5 px-3">Nomor</th>
+              <th class="py-2.5 px-3">Uraian Pekerjaan</th>
+              <th class="py-2.5 px-3">Divisi</th>
+              <th class="py-2.5 px-3">Lokasi/Lantai Gedung</th>
+              <th class="py-2.5 px-3">Lokasi</th>
+              <th class="py-2.5 px-3">Petugas</th>
+              <th class="py-2.5 px-3">Keterangan</th>
+              <th id="thAksi" class="hidden py-2.5 px-3 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbl" class="text-xs divide-y divide-slate-100"><tr><td colspan="8" class="py-8 text-center text-slate-400">Memuat data...</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <p id="pagingInfo" class="text-xs text-slate-500"></p>
+        <button id="btnMore" onclick="showMore()" class="hidden px-4 py-2 border border-slate-300 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 transition">Tampilkan lebih banyak</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL TAMBAH PM (data PM + laporan teknisi dalam satu form) -->
+  <div id="modalPm" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full max-h-[92vh] overflow-auto p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-calendar-check"></i></div>
+        <div>
+          <h3 class="text-base font-bold text-slate-800">Laporan Tambahan Pekerjaan</h3>
+          <p class="text-xs text-slate-500">Nomor dibuat otomatis berurutan (1, 2, 3, ...) dan tidak tercampur dengan nomor WO keluhan.</p>
+        </div>
+      </div>
+      <form onsubmit="submitPm(event)" class="space-y-4">
+        <div><label class="lbl" for="pUr">Uraian Pekerjaan *</label><textarea id="pUr" rows="2" required placeholder="Cth: Cek dan bersihkan filter AC" class="field"></textarea></div>
+        <div><label class="lbl" for="pDiv">Divisi *</label><input type="text" id="pDiv" list="listDivisi" required autocomplete="off" placeholder="Pilih / ketik divisi" class="field"><datalist id="listDivisi"></datalist></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="lbl" for="pGed">Gedung *</label>
+            <select id="pGed" required class="field">
+              <option value="">Pilih gedung</option>
+              <option value="Cakti">Cakti</option>
+              <option value="Buddhi">Buddhi</option>
+              <option value="Bhakti">Bhakti</option>
+              <option value="Mar’ie Muhammad">Mar’ie Muhammad</option>
+              <option value="Luar KPDJP">Luar KPDJP</option>
+            </select>
+          </div>
+          <div><label class="lbl" for="pLok">Lokasi / Lantai / Detail *</label><input type="text" id="pLok" required placeholder="Cth: Ruang Server" class="field"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="lbl">Petugas * <span class="font-normal text-slate-400">(boleh lebih dari satu)</span></label>
+            <div class="border border-slate-300 rounded-xl bg-slate-50 overflow-hidden">
+              <div class="relative border-b border-slate-200 bg-white">
+                <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
+                <input type="text" id="ePekCari" oninput="filterPek()" onkeydown="if(event.key==='Enter')event.preventDefault()" autocomplete="off" placeholder="Cari nama..." class="w-full pl-7 pr-16 py-1.5 text-xs outline-none bg-transparent">
+                <span id="ePekCount" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">0 dipilih</span>
+              </div>
+              <div id="ePekBox" class="grid grid-cols-1 gap-0.5 p-1.5 h-36 overflow-auto content-start"></div>
+            </div>
+          </div>
+          <div><label class="lbl" for="eStatus">Keterangan</label><select id="eStatus" class="field"></select></div>
+        </div>
+        <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closePm()" class="px-4 py-2 border border-slate-300 rounded-xl text-sm text-slate-600 hover:bg-slate-50">Batal</button>
+          <button type="submit" id="btnPm" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-plus"></i><span>Simpan</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KELOLA (ADMIN) -->
+  <div id="modalAdm" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full max-h-[92vh] overflow-auto p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-user-shield"></i></div>
+        <div>
+          <h3 class="text-base font-bold text-slate-800">Kelola PM (Admin)</h3>
+          <p class="text-xs text-slate-500">Ubah data PM, buka kembali yang sudah Selesai, atau hapus.</p>
+        </div>
+      </div>
+      <form onsubmit="submitAdm(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="lbl">Nomor</label><input type="text" id="aNo" readonly class="field font-mono font-semibold"></div>
+          <div><label class="lbl" for="aSt">Keterangan</label><select id="aSt" class="field"></select></div>
+        </div>
+        <div><label class="lbl" for="aUr">Uraian Pekerjaan *</label><textarea id="aUr" rows="2" required class="field"></textarea></div>
+        <div><label class="lbl" for="aDiv">Divisi *</label><input type="text" id="aDiv" list="listDivisi" required autocomplete="off" class="field"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="lbl" for="aGed">Lokasi / Lantai Gedung *</label><input type="text" id="aGed" required class="field"></div>
+          <div><label class="lbl" for="aLok">Lokasi *</label><input type="text" id="aLok" required class="field"></div>
+        </div>
+        <div><label class="lbl" for="aTin">Tindak Lanjut</label><textarea id="aTin" rows="2" class="field"></textarea></div>
+        <div><label class="lbl" for="aPek">Petugas <span class="font-normal text-slate-400">(pisahkan dengan koma)</span></label><input type="text" id="aPek" class="field"></div>
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="deleteAdm()" id="btnDel" class="px-4 py-2 border border-rose-300 text-rose-600 rounded-xl text-sm hover:bg-rose-50"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>
+          <div class="flex gap-3">
+            <button type="button" onclick="closeAdm()" class="px-4 py-2 border border-slate-300 rounded-xl text-sm text-slate-600 hover:bg-slate-50">Batal</button>
+            <button type="submit" id="btnAdm" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold">Simpan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ============================================================
+    // GANTI dengan URL Web App Apps Script (berakhiran /exec)
+    // ============================================================
+    const API_URL = "https://script.google.com/macros/s/ISI_DEPLOYMENT_ID_KAMU/exec";
+
+    // Kunci admin dibaca dari URL: pm.html?key=KUNCI_ADMIN
+    const KEY = new URLSearchParams(location.search).get('key') || '';
+    const PAGE_SIZE = 100, AUTO_MS = 20000;
+    const IDLE_PM = '<i class="fa-solid fa-plus"></i><span>Simpan</span>';
+    const S = { rows: [], shown: PAGE_SIZE, exists: true, names: [], warning: '', adm: null, token: 0, busy: false, sig: '', admin: false, opts: { keterangan: [], pekerja: [] } };
+
+    const $ = id => document.getElementById(id);
+    const pad = n => String(n).padStart(2, '0');
+    // baris PM = kolom Jenis berisi "PM"
+    const isPm = r => /^(pm|preventive)/i.test(String(r.jenis || '').trim());
+    const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+    /* ---------- Pemanggil API (pengganti google.script.run) ---------- */
+    const READ_FN = ['getLaporanList', 'getEditOptions', 'isAdmin'];
+
+    async function callApi(fn, args) {
+      let res;
+      if (READ_FN.indexOf(fn) !== -1) {
+        res = await fetch(API_URL + '?fn=' + encodeURIComponent(fn) + '&args=' + encodeURIComponent(JSON.stringify(args)));
+      } else {
+        // text/plain agar tidak memicu preflight CORS (Apps Script tidak mendukung OPTIONS)
+        res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ fn: fn, args: args })
+        });
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      if (json.error) throw new Error(json.error);
+      return json.result;
+    }
+
+    function call(fn, args, ok, fail) {
+      const failure = fail || (err => showToast('Gagal terhubung: ' + (err && err.message), 'error'));
+      callApi(fn, args).then(ok, failure);
+    }
+
+    function nowLocalValue() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+    const fmtTanggal = d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+    /** Lokasi di sheet disimpan "Lantai/Gedung - Lokasi" */
+    function splitLok(v) { const s = String(v || ''), i = s.indexOf(' - '); return i < 0 ? ['', s] : [s.slice(0, i), s.slice(i + 3)]; }
+
+    /* ---------- KETERANGAN ---------- */
+    function statusOf(v) {
+      const l = String(v || '').trim().toLowerCase();
+      if (l.indexOf('selesai') === 0) return 'selesai';
+      if (l.indexOf('sedang') === 0 || l.indexOf('progres') === 0) return 'sedang';
+      if (l.indexOf('belum') === 0) return 'belum';
+      return 'lain';
+    }
+    const CLS = { selesai: 'bg-emerald-100 text-emerald-700', sedang: 'bg-amber-100 text-amber-700', belum: 'bg-rose-100 text-rose-700', lain: 'bg-slate-100 text-slate-600' };
+    const ketBadge = v => `<span class="px-2.5 py-1 rounded-full font-semibold whitespace-nowrap ${CLS[statusOf(v)]}">${esc(String(v || '-').trim())}</span>`;
+
+    function renderRingkas() {
+      const c = { belum: 0, sedang: 0, selesai: 0 };
+      S.rows.forEach(r => { const k = statusOf(r.keterangan); if (c[k] !== undefined) c[k]++; });
+      const chip = (k, l) => `<button type="button" onclick="setFilter('${k}')" class="px-3 py-1.5 rounded-full font-semibold ${CLS[k]} hover:opacity-80 transition">${l}: ${c[k]}</button>`;
+      $('ringkas').innerHTML = chip('belum', 'Belum Dikerjakan') + chip('sedang', 'Sedang Dikerjakan') + chip('selesai', 'Selesai') +
+        `<button type="button" onclick="setFilter('')" class="px-3 py-1.5 rounded-full font-semibold bg-slate-100 text-slate-600 hover:opacity-80 transition">Semua: ${S.rows.length}</button>`;
+    }
+    function setFilter(v) { $('filterStatus').value = v; resetPaging(); }
+
+    /* ---------- RENTANG TANGGAL & DAFTAR ---------- */
+    const lastDayOf = ym => ym + '-' + pad(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate());
+    function setRangeToMonth(ym) { $('tglDari').value = ym + '-01'; $('tglSampai').value = lastDayOf(ym); }
+    function onRangeChange() {
+      const from = $('tglDari').value, to = $('tglSampai').value;
+      if (!from || !to) return;
+      if (from > to) { $('tglDari').value = to; $('tglSampai').value = from; }
+      loadList();
+    }
+    function setLive(ok) {
+      const t = new Date(), jam = `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
+      $('liveInfo').innerHTML = ok
+        ? `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block mr-1.5"></span>Otomatis, diperbarui ${jam}`
+        : `<span class="w-2 h-2 rounded-full bg-amber-500 inline-block mr-1.5"></span>Gagal memperbarui, mencoba lagi...`;
+    }
+
+    function loadList(silent) {
+      const from = $('tglDari').value, to = $('tglSampai').value;
+      if (!from || !to) return;
+      if (silent && S.busy) return;
+      const tk = ++S.token;
+      S.busy = true;
+      if (!silent) $('listInfo').innerText = 'Memuat data...';
+      call('getLaporanList', [from, to], res => {
+        if (tk !== S.token) return;
+        S.busy = false;
+        if (!res.success) {
+          setLive(false);
+          if (!silent) { $('listInfo').innerText = 'Gagal memuat data'; showToast('Gagal memuat daftar: ' + res.message, 'error'); }
+          return;
+        }
+        setLive(true);
+        const rows = (res.rows || []).filter(isPm);     // halaman ini hanya PM
+        const sig = JSON.stringify([rows, res.warning, res.sheetNames]);
+        const changed = sig !== S.sig;
+        S.sig = sig;
+        if (silent && !changed) return;
+        S.rows = rows; S.exists = res.exists; S.names = res.sheetNames || []; S.warning = res.warning || '';
+        if (!silent) S.shown = PAGE_SIZE;
+        renderList();
+      }, err => {
+        if (tk !== S.token) return;
+        S.busy = false; setLive(false);
+        if (!silent) { $('listInfo').innerText = 'Gagal memuat data'; showToast('Gagal terhubung: ' + err.message, 'error'); }
+      });
+    }
+
+    function refreshData() { const i = $('refreshIcon'); i.classList.add('fa-spin'); loadList(); setTimeout(() => i.classList.remove('fa-spin'), 700); }
+    function resetPaging() { S.shown = PAGE_SIZE; renderList(); }
+    function showMore() { S.shown += PAGE_SIZE; renderList(); }
+
+    function filtered() {
+      const q = $('cari').value.toLowerCase().trim(), st = $('filterStatus').value;
+      return S.rows.filter(r => {
+        if (st && statusOf(r.keterangan) !== st) return false;
+        if (!q) return true;
+        return [r.noWo, r.timestamp, r.keluhan, r.divisi, r.lokasi, r.pekerja, r.keterangan].some(v => String(v).toLowerCase().includes(q));
+      });
+    }
+
+    function actionCell(r) {
+      return `<button onclick="openAdm(${Number(r.row)}, '${esc(r.monthKey)}')" title="Kelola (admin)" class="w-8 h-8 rounded-lg text-rose-600 hover:bg-rose-50 transition"><i class="fa-solid fa-user-shield"></i></button>`;
+    }
+
+    function renderList() {
+      const list = filtered(), visible = list.slice(0, S.shown);
+      const noData = !S.exists ? 'Belum ada sheet pada rentang tanggal ini.' : 'Tidak ada data PM ditemukan.';
+      const cols = S.admin ? 9 : 8;
+      $('thAksi').classList.toggle('hidden', !S.admin);
+      $('tbl').innerHTML = (!S.exists || !visible.length)
+        ? `<tr><td colspan="${cols}" class="py-8 text-center text-slate-400">${noData}</td></tr>`
+        : visible.map(r => { const [g, l] = splitLok(r.lokasi); return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${esc(r.timestamp)}</td>
+            <td class="py-2 px-3 font-mono font-semibold text-emerald-700 whitespace-nowrap">${esc(r.noWo)}</td>
+            <td class="py-2 px-3 font-medium text-slate-800 min-w-[200px]">${esc(r.keluhan)}</td>
+            <td class="py-2 px-3 text-slate-700 whitespace-nowrap">${esc(r.divisi)}</td>
+            <td class="py-2 px-3 text-slate-700 whitespace-nowrap">${esc(g)}</td>
+            <td class="py-2 px-3 text-slate-700 whitespace-nowrap">${esc(l)}</td>
+            <td class="py-2 px-3 text-slate-700 min-w-[120px]">${pekerjaChips(r.pekerja)}</td>
+            <td class="py-2 px-3 whitespace-nowrap">${ketBadge(r.keterangan)}</td>
+            ${S.admin ? `<td class="py-2 px-3 text-center whitespace-nowrap">${actionCell(r)}</td>` : ''}
+          </tr>`; }).join('');
+      const from = $('tglDari').value, to = $('tglSampai').value;
+      $('listInfo').innerText = (S.names.length ? 'Sheet "' + S.names.join('", "') + '"' : 'Belum ada sheet') + ` | ${fmtTanggal(from)} s/d ${fmtTanggal(to)} | terbaru di atas`;
+      $('pagingInfo').innerText = S.exists ? `Menampilkan ${visible.length} dari ${list.length} data` : '';
+      $('btnMore').classList.toggle('hidden', visible.length >= list.length);
+      const w = $('listWarn'); w.innerText = S.warning; w.classList.toggle('hidden', !S.warning);
+      renderRingkas();
+    }
+
+    /* ---------- TAMBAH PM (data PM + laporan teknisi sekaligus) ---------- */
+    function openPm() {
+      ['pUr', 'pDiv', 'pGed', 'pLok', 'ePekCari'].forEach(id => $(id).value = '');
+      const divs = Array.from(new Set(S.rows.map(x => String(x.divisi || '').trim()).filter(Boolean))).sort();
+      $('listDivisi').innerHTML = divs.map(d => `<option value="${esc(d)}">`).join('');
+      renderPekerjaBoxes('');
+      fillSelect('eStatus', 'Selesai (timestamp)', false);
+      $('modalPm').classList.remove('hidden'); $('pUr').focus();
+      // ambil daftar petugas terbaru (sheet "Pekerja", sama dengan Kelola Pekerja di web admin)
+      call('getEditOptions', [], res => { if (res) { S.opts = res; renderPekerjaBoxes(getCheckedPekerja()); } }, () => {});
+    }
+    function closePm() { $('modalPm').classList.add('hidden'); }
+    function submitPm(e) {
+      e.preventDefault();
+      const pekerja = getCheckedPekerja();
+      if (!pekerja.length) { showToast('Pilih minimal satu petugas!', 'error'); return; }
+      const data = { uraian: $('pUr').value, divisi: $('pDiv').value, gedung: $('pGed').value, lokasi: $('pLok').value,
+                     pekerja: pekerja, statusPm: $('eStatus').value };
+      const btn = $('btnPm'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Menyimpan...</span>';
+      const idle = () => { btn.disabled = false; btn.innerHTML = IDLE_PM; };
+      call('addPm', [data], res => {
+        idle();
+        if (!res.success) { showToast(res.message, 'error'); return; }
+        showToast(res.message, 'success'); closePm();
+        const ym = nowLocalValue().slice(0, 7), f = $('tglDari').value, t = $('tglSampai').value;
+        if (f > ym + '-01' || t < lastDayOf(ym)) setRangeToMonth(ym);
+        loadList();
+      }, err => { idle(); showToast('Gagal: ' + err.message, 'error'); });
+    }
+
+    /* ---------- PETUGAS ---------- */
+    const splitNames = v => String(v || '').split(/[,;\n&\/]|\s+dan\s+/i).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const pekerjaChips = v => splitNames(v).map(n => `<span class="inline-block px-2 py-0.5 mr-1 mb-1 rounded-full bg-slate-100 text-slate-700 whitespace-nowrap">${esc(n)}</span>`).join('');
+
+    function renderPekerjaBoxes(current) {
+      const master = S.opts.pekerja || [], lower = master.map(m => m.toLowerCase());
+      const checked = new Set(), extra = [];
+      splitNames(current).forEach(n => {
+        const i = lower.indexOf(n.toLowerCase());
+        if (i >= 0) checked.add(master[i]);
+        else if (!extra.some(e => e.toLowerCase() === n.toLowerCase())) extra.push(n);
+      });
+      const all = master.concat(extra);
+      $('ePekBox').innerHTML = all.length
+        ? all.map(n => `<label class="pek-item" data-name="${esc(n.toLowerCase())}"><input type="checkbox" name="pekerja" value="${esc(n)}" ${(checked.has(n) || extra.indexOf(n) !== -1) ? 'checked' : ''} onchange="updatePekCount()" class="w-4 h-4 accent-blue-600"><span>${esc(n)}</span></label>`).join('') + '<p id="ePekNone" class="hidden text-xs text-slate-400 text-center py-3">Nama tidak ditemukan.</p>'
+        : '<p class="text-xs text-slate-400">Daftar pekerja belum tersedia.</p>';
+      filterPek();
+    }
+    function filterPek() {
+      const q = ($('ePekCari').value || '').toLowerCase().trim();
+      let shown = 0;
+      document.querySelectorAll('#ePekBox .pek-item').forEach(el => {
+        const hit = !q || el.dataset.name.indexOf(q) !== -1;
+        el.classList.toggle('is-hidden', !hit); if (hit) shown++;
+      });
+      const none = $('ePekNone'); if (none) none.classList.toggle('hidden', shown > 0);
+      updatePekCount();
+    }
+    const getCheckedPekerja = () => Array.from(document.querySelectorAll('#ePekBox input[name="pekerja"]:checked')).map(el => el.value);
+    function updatePekCount() { $('ePekCount').innerText = getCheckedPekerja().length + ' dipilih'; }
+
+    /* ---------- PILIHAN KETERANGAN ---------- */
+    function fillSelect(id, current, keepOpt = true) {
+      let opts = [['Selesai (timestamp)', 'Selesai + tanggal & jam (saat disimpan)']]
+        .concat((S.opts.keterangan || ['Belum Dikerjakan', 'Sedang Dikerjakan', 'Selesai']).map(v => [v, v]));
+      if (keepOpt) opts = opts.concat([['', 'Jangan ubah keterangan']]);
+      $(id).innerHTML = opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
+      $(id).value = opts.some(o => o[0] === current && current !== '') ? current : (keepOpt ? '' : opts[0][0]);
+    }
+
+    /* ---------- KELOLA (ADMIN) ---------- */
+    function openAdm(row, mk) {
+      if (!S.admin) return;
+      const r = S.rows.find(x => x.row === row && x.monthKey === mk); if (!r) return;
+      const [g, l] = splitLok(r.lokasi);
+      S.adm = { row: r.row, monthKey: r.monthKey, noWo: r.noWo };
+      $('aNo').value = r.noWo; $('aUr').value = r.keluhan; $('aDiv').value = r.divisi; $('aGed').value = g; $('aLok').value = l; $('aTin').value = r.tindakLanjut; $('aPek').value = r.pekerja;
+      fillSelect('aSt', String(r.keterangan || '').trim());
+      const divs = Array.from(new Set(S.rows.map(x => String(x.divisi || '').trim()).filter(Boolean))).sort();
+      $('listDivisi').innerHTML = divs.map(d => `<option value="${esc(d)}">`).join('');
+      $('modalAdm').classList.remove('hidden');
+    }
+    function closeAdm() { S.adm = null; $('modalAdm').classList.add('hidden'); }
+    const admBase = () => ({ key: KEY, row: S.adm.row, monthKey: S.adm.monthKey, noWo: S.adm.noWo });
+
+    function submitAdm(e) {
+      e.preventDefault(); if (!S.adm) return;
+      const data = Object.assign(admBase(), { uraian: $('aUr').value, divisi: $('aDiv').value, gedung: $('aGed').value, lokasi: $('aLok').value, tindakLanjut: $('aTin').value, pekerja: $('aPek').value, statusPm: $('aSt').value });
+      const btn = $('btnAdm'); btn.disabled = true;
+      call('adminUpdatePm', [data], res => {
+        btn.disabled = false;
+        if (!res.success) { showToast(res.message, 'error'); return; }
+        showToast(res.message, 'success'); closeAdm(); loadList();
+      }, err => { btn.disabled = false; showToast('Gagal: ' + err.message, 'error'); });
+    }
+
+    function deleteAdm() {
+      if (!S.adm) return;
+      if (!confirm('Hapus ' + S.adm.noWo + ' dari spreadsheet? Tindakan ini tidak dapat dibatalkan.')) return;
+      call('deletePm', [admBase()], res => {
+        if (!res.success) { showToast(res.message, 'error'); return; }
+        showToast(res.message, 'success'); closeAdm(); loadList();
+      });
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePm(); closeAdm(); } });
+
+    /* ---------- TOAST ---------- */
+    function showToast(message, type = 'info') {
+      if (!String(message || '').trim()) return;
+      const t = document.createElement('div');
+      const bg = { success: 'bg-emerald-600', error: 'bg-rose-600', info: 'bg-slate-800' };
+      const icon = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+      t.className = `p-4 rounded-xl shadow-xl text-white ${bg[type] || bg.info} flex items-center gap-3 text-sm font-medium transition-all duration-300 transform pointer-events-auto max-w-sm`;
+      t.innerHTML = `<i class="fa-solid ${icon[type] || icon.info} text-lg"></i><span>${esc(message)}</span>`;
+      $('toastContainer').appendChild(t);
+      setTimeout(() => { t.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => t.remove(), 300); }, 4500);
+    }
+
+    /* ---------- START ---------- */
+    window.addEventListener('DOMContentLoaded', () => {
+      setRangeToMonth(nowLocalValue().slice(0, 7));
+      call('getEditOptions', [], res => { if (res) S.opts = res; }, () => {});
+      if (KEY) call('isAdmin', [KEY], ok => { S.admin = !!ok; $('adminTag').classList.toggle('hidden', !S.admin); renderList(); }, () => {});
+      loadList();
+      setInterval(() => { if (!document.hidden) loadList(true); }, AUTO_MS);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) loadList(true); });
+    });
+  </script>
+</body>
+</html>
