@@ -2,8 +2,20 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=1280, user-scalable=yes">
+  <meta id="vp" name="viewport" content="width=1280, user-scalable=yes">
   <title>Laporan Pekerjaan</title>
+  <script>
+    /* Paksa tampilan desktop (lebar 1280px) di semua perangkat, otomatis diskalakan agar pas layar HP */
+    (function () {
+      var W = 1280;
+      var sw = Math.min(screen.width || W, window.innerWidth || W) || W;
+      if (sw < W) {
+        var scale = (sw / W).toFixed(4);
+        document.getElementById('vp').setAttribute('content',
+          'width=' + W + ', initial-scale=' + scale + ', minimum-scale=' + scale + ', maximum-scale=5, user-scalable=yes');
+      }
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -11,7 +23,8 @@
     tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } }
   </script>
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { font-family: 'Inter', sans-serif; min-width: 1280px; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -25,27 +38,12 @@
     .pek-item.is-hidden { display: none; }
     #wrapT th, #wrapT td { text-align: center; vertical-align: middle; }
     .lbl { display: block; font-size: 0.75rem; font-weight: 600; color: #475569; margin-bottom: 0.25rem; }
-
-    /* ---------- MOBILE: tabel tetap tampil seperti desktop (geser ke samping), form dibuat lebih lega ---------- */
-    @media (max-width: 767px) {
-      input, select, textarea { font-size: 16px !important; }
-      .field { padding: 0.75rem 0.875rem; }
-      .lbl { font-size: 0.8125rem; margin-bottom: 0.4rem; }
-
-      #wrapT { max-height: 70vh; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-
-      #ringkas { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .375rem; margin: 0 -.25rem; padding-left: .25rem; padding-right: .25rem; gap: .625rem; }
-      #ringkas button { white-space: nowrap; flex-shrink: 0; padding: .55rem .95rem; font-size: .8125rem; }
-
-      #pagingInfo { font-size: .8125rem; }
-      #btnMore { padding: .7rem 1rem; font-size: .875rem; }
-    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
 
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 sm:py-3 flex items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 shrink-0 bg-blue-600 text-white rounded-xl flex items-center justify-center shadow-md">
           <i class="fa-solid fa-screwdriver-wrench"></i>
@@ -55,53 +53,47 @@
           <p class="text-xs text-slate-500 truncate">Halaman teknisi</p>
         </div>
       </div>
-      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
-        <a href="https://inventaris-gudang-nu.vercel.app/" target="_blank" rel="noopener" title="Data Gudang" class="w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i><span class="hidden sm:inline">Data Gudang</span>
+      <div class="flex items-center gap-3 shrink-0">
+        <a href="https://inventaris-gudang-nu.vercel.app/" target="_blank" rel="noopener" title="Data Gudang" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i><span>Data Gudang</span>
         </a>
         <span id="liveInfo" class="text-xs text-slate-500 flex items-center"></span>
-        <button onclick="refreshData()" title="Refresh data" class="w-10 h-10 sm:w-auto sm:h-auto sm:p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition flex items-center justify-center">
+        <button onclick="refreshData()" title="Refresh data" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition flex items-center justify-center">
           <i id="refreshIcon" class="fa-solid fa-arrows-rotate"></i>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
-    <section class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+  <main class="max-w-6xl mx-auto px-6 py-6">
+    <section class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
 
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex flex-row items-center justify-between gap-4">
         <div>
-          <h2 class="text-lg sm:text-base font-bold text-slate-800">Laporan Pekerjaan</h2>
+          <h2 class="text-base font-bold text-slate-800">Laporan Pekerjaan</h2>
           <p id="listInfo" class="text-xs text-slate-500 mt-1 leading-relaxed">Memuat data...</p>
           <p id="listWarn" class="hidden text-xs text-amber-600 mt-1"></p>
         </div>
-        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-2">
-          <a href="pm.html" class="px-4 py-3 sm:py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition"><i class="fa-solid fa-calendar-check"></i><span>Pekerjaan Lain</span></a>
+        <div class="flex flex-row flex-wrap items-center gap-2">
+          <a href="pm.html" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition"><i class="fa-solid fa-calendar-check"></i><span>Pekerjaan Lain</span></a>
 
-          <div class="grid grid-cols-2 gap-3 sm:flex sm:items-center sm:gap-2 text-sm">
-            <label class="block">
-              <span class="sm:hidden block text-xs font-semibold text-slate-500 mb-1.5">Dari tanggal</span>
-              <input type="date" id="tglDari" onchange="onRangeChange()" class="w-full min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 sm:py-2 outline-none focus:bg-white" title="Dari tanggal">
-            </label>
-            <span class="hidden sm:inline text-slate-400">s/d</span>
-            <label class="block">
-              <span class="sm:hidden block text-xs font-semibold text-slate-500 mb-1.5">Sampai tanggal</span>
-              <input type="date" id="tglSampai" onchange="onRangeChange()" class="w-full min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 sm:py-2 outline-none focus:bg-white" title="Sampai tanggal">
-            </label>
+          <div class="flex items-center gap-2 text-sm">
+            <input type="date" id="tglDari" onchange="onRangeChange()" class="min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 outline-none focus:bg-white" title="Dari tanggal">
+            <span class="text-slate-400">s/d</span>
+            <input type="date" id="tglSampai" onchange="onRangeChange()" class="min-w-0 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 outline-none focus:bg-white" title="Sampai tanggal">
           </div>
 
           <div class="relative">
             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input type="text" id="cari" oninput="resetPaging()" placeholder="Cari WO, departemen, keluhan, pekerja..." class="pl-9 pr-3 py-3 sm:py-2 w-full sm:w-64 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500">
+            <input type="text" id="cari" oninput="resetPaging()" placeholder="Cari WO, departemen, keluhan, pekerja..." class="pl-9 pr-3 py-2 w-64 bg-slate-50 border border-slate-300 rounded-xl text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500">
           </div>
         </div>
       </div>
 
       <!-- Ringkasan keterangan -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex flex-row items-center justify-between gap-3">
         <div id="ringkas" class="flex flex-wrap gap-2 text-xs"></div>
-        <select id="filterStatus" onchange="resetPaging()" class="w-full sm:w-auto bg-slate-50 border border-slate-300 rounded-xl text-sm px-3 py-3 sm:py-2 outline-none focus:bg-white" title="Filter keterangan">
+        <select id="filterStatus" onchange="resetPaging()" class="w-auto bg-slate-50 border border-slate-300 rounded-xl text-sm px-3 py-2 outline-none focus:bg-white" title="Filter keterangan">
           <option value="">Semua Keterangan</option>
           <option value="belum">Belum Dikerjakan</option>
           <option value="sedang">Sedang Dikerjakan</option>
@@ -109,8 +101,6 @@
           <option value="ditolak">Ditolak</option>
         </select>
       </div>
-
-      <p class="md:hidden text-xs text-slate-400 -mb-2"><i class="fa-solid fa-arrows-left-right mr-1"></i>Geser tabel ke samping untuk melihat semua kolom.</p>
 
       <div id="wrapT" class="overflow-auto max-h-[32rem] border border-slate-200 rounded-xl">
         <table class="w-full text-left border-collapse min-w-[1250px]">
@@ -144,8 +134,8 @@
   </main>
 
   <!-- MODAL EDIT -->
-  <div id="modalEdit" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-end sm:items-center justify-center sm:p-4">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl max-w-xl w-full max-h-[92vh] overflow-auto p-5 sm:p-6">
+  <div id="modalEdit" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full max-h-[92vh] overflow-auto p-6">
       <div class="flex items-center gap-3 mb-5">
         <div class="w-11 h-11 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-pen"></i></div>
         <div>
@@ -155,12 +145,12 @@
       </div>
 
       <form id="formEdit" onsubmit="handleSubmit(event)" class="space-y-5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-4">
+        <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="lbl">Nomor WO</label>
             <input type="text" id="eWo" readonly class="field font-mono font-semibold">
-            <label id="eWoWrap" class="flex items-center gap-2.5 mt-3 text-sm sm:text-xs text-slate-600 cursor-pointer">
-              <input type="checkbox" id="ePerluWo" class="w-5 h-5 sm:w-4 sm:h-4 accent-blue-600">
+            <label id="eWoWrap" class="flex items-center gap-2.5 mt-3 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" id="ePerluWo" class="w-4 h-4 accent-blue-600">
               <span>Perlu No WO <span class="text-slate-400">(untuk ambil barang)</span></span>
             </label>
           </div>
@@ -184,19 +174,19 @@
           <textarea id="eTin" rows="3" required placeholder="Cth: Penggantian bulb lampu 1 pcs, sudah normal" class="field"></textarea>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-4">
+        <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="lbl">Nama Pekerja * <span class="font-normal text-slate-400">(boleh lebih dari satu)</span></label>
             <div class="border border-slate-300 rounded-xl bg-slate-50 overflow-hidden">
               <div class="relative border-b border-slate-200 bg-white">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
-                <input type="text" id="ePekCari" oninput="filterPek()" onkeydown="if(event.key==='Enter')event.preventDefault()" autocomplete="off" placeholder="Cari nama..." class="w-full pl-8 pr-20 py-2.5 sm:py-1.5 text-xs outline-none bg-transparent">
+                <input type="text" id="ePekCari" oninput="filterPek()" onkeydown="if(event.key==='Enter')event.preventDefault()" autocomplete="off" placeholder="Cari nama..." class="w-full pl-8 pr-20 py-1.5 text-xs outline-none bg-transparent">
                 <span id="ePekCount" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">0 dipilih</span>
               </div>
-              <div id="ePekBox" class="grid grid-cols-1 gap-1 p-2 h-40 sm:h-36 overflow-auto content-start"></div>
+              <div id="ePekBox" class="grid grid-cols-1 gap-1 p-2 h-36 overflow-auto content-start"></div>
             </div>
           </div>
-          <div class="space-y-5 sm:space-y-4">
+          <div class="space-y-4">
             <div>
               <label class="lbl" for="ePj">Penanggung Jawab *</label>
               <select id="ePj" required class="field"></select>
@@ -208,12 +198,12 @@
           </div>
         </div>
 
-        <div class="flex flex-col-reverse sm:flex-row sm:items-center gap-3 pt-4 border-t border-slate-100">
-          <button type="button" id="btnTolak" onclick="tolakKerjaan()" class="sm:mr-auto px-4 py-3 sm:py-2 border border-rose-300 text-rose-600 hover:bg-rose-50 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition">
+        <div class="flex flex-row items-center gap-3 pt-4 border-t border-slate-100">
+          <button type="button" id="btnTolak" onclick="tolakKerjaan()" class="mr-auto px-4 py-2 border border-rose-300 text-rose-600 hover:bg-rose-50 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition">
             <i class="fa-solid fa-ban"></i><span>Tolak Kerjaan</span>
           </button>
-          <button type="button" id="btnBatal" onclick="closeEdit()" class="px-4 py-3 sm:py-2 border border-slate-300 rounded-xl text-sm text-slate-600 hover:bg-slate-50">Batal</button>
-          <button type="submit" id="btnSimpan" class="px-5 py-3 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2">
+          <button type="button" id="btnBatal" onclick="closeEdit()" class="px-4 py-2 border border-slate-300 rounded-xl text-sm text-slate-600 hover:bg-slate-50">Batal</button>
+          <button type="submit" id="btnSimpan" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2">
             <i class="fa-solid fa-floppy-disk"></i><span>Simpan Perubahan</span>
           </button>
         </div>
@@ -221,7 +211,7 @@
     </div>
   </div>
 
-  <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 flex flex-col gap-2 pointer-events-none items-end"></div>
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none items-end"></div>
 
   <script>
     /* ====== GANTI dengan URL /exec dari Deploy Apps Script Anda ====== */
@@ -338,8 +328,8 @@
       const t = new Date();
       const jam = `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
       $('liveInfo').innerHTML = ok
-        ? `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block sm:mr-1.5"></span><span class="hidden sm:inline">Otomatis, diperbarui ${jam}</span>`
-        : `<span class="w-2 h-2 rounded-full bg-amber-500 inline-block sm:mr-1.5"></span><span class="hidden sm:inline">Gagal memperbarui, mencoba lagi...</span>`;
+        ? `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block mr-1.5"></span><span>Otomatis, diperbarui ${jam}</span>`
+        : `<span class="w-2 h-2 rounded-full bg-amber-500 inline-block mr-1.5"></span><span>Gagal memperbarui, mencoba lagi...</span>`;
     }
 
     /** silent = true: pembaruan otomatis (tanpa tulisan "Memuat", tanpa menggeser tabel bila data sama). */
